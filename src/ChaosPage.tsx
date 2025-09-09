@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import './ChaosPage.css'
 
 interface CanvasData {
@@ -17,10 +17,53 @@ interface CanvasData {
   pulseSpeed: number
 }
 
+interface ChaosCanvasProps {
+  canvasData: CanvasData
+  drawShape: (ctx: CanvasRenderingContext2D, canvas: CanvasData) => void
+}
+
+function ChaosCanvas({ canvasData, drawShape }: ChaosCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    // Set canvas size
+    canvas.width = canvasData.size
+    canvas.height = canvasData.size
+
+    // Draw the shape
+    drawShape(ctx, canvasData)
+  }, [canvasData, drawShape])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="chaos-canvas"
+      style={{
+        position: 'absolute',
+        left: canvasData.x,
+        top: canvasData.y,
+        pointerEvents: 'none'
+      }}
+    />
+  )
+}
+
 function ChaosPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [canvases, setCanvases] = useState<CanvasData[]>([])
   const animationRef = useRef<number | undefined>(undefined)
+
+  // Get canvas count, animation state, and speed from navigation state or defaults
+  const canvasCount = location.state?.canvasCount || 150
+  const animationEnabled = location.state?.animationEnabled !== false // default to true
+  const animationSpeed = location.state?.animationSpeed || 1
 
   // Generate random canvases
   useEffect(() => {
@@ -28,7 +71,7 @@ function ChaosPage() {
     const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#54a0ff', '#5f27cd']
     const shapes: CanvasData['shape'][] = ['circle', 'rectangle', 'triangle', 'star']
     
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < canvasCount; i++) {
       newCanvases.push({
         id: i,
         x: Math.random() * (window.innerWidth - 100),
@@ -45,15 +88,17 @@ function ChaosPage() {
       })
     }
     setCanvases(newCanvases)
-  }, [])
+  }, [canvasCount])
 
   // Animation loop
   useEffect(() => {
+    if (!animationEnabled) return
+
     const animate = () => {
       setCanvases(prevCanvases => 
         prevCanvases.map(canvas => {
-          let newX = canvas.x + canvas.vx
-          let newY = canvas.y + canvas.vy
+          let newX = canvas.x + (canvas.vx * animationSpeed)
+          let newY = canvas.y + (canvas.vy * animationSpeed)
           let newVx = canvas.vx
           let newVy = canvas.vy
 
@@ -73,8 +118,8 @@ function ChaosPage() {
             y: newY,
             vx: newVx,
             vy: newVy,
-            rotation: canvas.rotation + canvas.rotationSpeed,
-            pulse: canvas.pulse + canvas.pulseSpeed
+            rotation: canvas.rotation + (canvas.rotationSpeed * animationSpeed),
+            pulse: canvas.pulse + (canvas.pulseSpeed * animationSpeed)
           }
         })
       )
@@ -87,17 +132,20 @@ function ChaosPage() {
         cancelAnimationFrame(animationRef.current)
       }
     }
-  }, [])
+  }, [animationEnabled])
 
   const drawShape = (ctx: CanvasRenderingContext2D, canvas: CanvasData) => {
     const pulseScale = 1 + Math.sin(canvas.pulse) * 0.3
     const currentSize = canvas.size * pulseScale
 
+    // Clear the canvas first
+    ctx.clearRect(0, 0, canvas.size, canvas.size)
+    
     ctx.save()
-    ctx.translate(canvas.x + currentSize / 2, canvas.y + currentSize / 2)
+    ctx.translate(currentSize / 2, currentSize / 2)
     ctx.rotate(canvas.rotation)
     ctx.fillStyle = canvas.color
-    ctx.globalAlpha = 0.7
+    ctx.globalAlpha = 0.8
 
     switch (canvas.shape) {
       case 'circle':
@@ -152,31 +200,10 @@ function ChaosPage() {
       {/* Animated canvases */}
       <div className="chaos-container">
         {canvases.map(canvas => (
-          <canvas
+          <ChaosCanvas
             key={canvas.id}
-            ref={(canvasElement) => {
-              if (canvasElement) {
-                const ctx = canvasElement.getContext('2d')
-                if (ctx) {
-                  // Set canvas size
-                  canvasElement.width = canvas.size
-                  canvasElement.height = canvas.size
-                  
-                  // Clear canvas
-                  ctx.clearRect(0, 0, canvas.size, canvas.size)
-                  
-                  // Draw shape
-                  drawShape(ctx, canvas)
-                }
-              }
-            }}
-            className="chaos-canvas"
-            style={{
-              position: 'absolute',
-              left: canvas.x,
-              top: canvas.y,
-              pointerEvents: 'none'
-            }}
+            canvasData={canvas}
+            drawShape={drawShape}
           />
         ))}
       </div>
@@ -184,7 +211,9 @@ function ChaosPage() {
       {/* Chaos title */}
       <div className="chaos-title">
         <h1>CHAOS MODE</h1>
-        <p>150 Animated Canvases</p>
+        <p>{canvasCount} {animationEnabled ? 'Animated' : 'Static'} Canvases</p>
+        {animationEnabled && <p className="speed-notice">Speed: {animationSpeed}x</p>}
+        {!animationEnabled && <p className="static-notice">Animation is disabled</p>}
       </div>
     </div>
   )

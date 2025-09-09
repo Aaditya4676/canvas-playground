@@ -9,6 +9,10 @@ function App() {
   const [currentTool, setCurrentTool] = useState('pen')
   const [brushSize, setBrushSize] = useState(5)
   const [color, setColor] = useState('#000000')
+  const [showCanvasCountModal, setShowCanvasCountModal] = useState(false)
+  const [canvasCount, setCanvasCount] = useState(150)
+  const [animationEnabled, setAnimationEnabled] = useState(true)
+  const [animationSpeed, setAnimationSpeed] = useState(1)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -210,8 +214,87 @@ function App() {
           >
             Want some chaos?? 🎨✨
           </button>
+          <button 
+            className="canvas-count-button"
+            onClick={() => setShowCanvasCountModal(true)}
+          >
+            Set Canvas Count ⚙️
+          </button>
         </div>
       </div>
+
+      {/* Canvas Count Modal */}
+      {showCanvasCountModal && (
+        <div className="modal-overlay" onClick={() => setShowCanvasCountModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Set Canvas Count</h3>
+            <p>How many animated canvases do you want?</p>
+            <div className="input-group">
+              <input
+                type="number"
+                min="1"
+                max="500"
+                value={canvasCount}
+                onChange={(e) => setCanvasCount(Math.max(1, Math.min(500, parseInt(e.target.value) || 1)))}
+                className="canvas-count-input"
+              />
+              <span className="input-label">canvases (1-500)</span>
+            </div>
+            
+            <div className="toggle-group">
+              <label className="toggle-label">
+                <input
+                  type="checkbox"
+                  checked={animationEnabled}
+                  onChange={(e) => setAnimationEnabled(e.target.checked)}
+                  className="toggle-input"
+                />
+                <span className="toggle-slider"></span>
+                <span className="toggle-text">Enable Animation</span>
+              </label>
+            </div>
+            
+            {animationEnabled && (
+              <div className="speed-group">
+                <label className="speed-label">Animation Speed</label>
+                <div className="speed-control">
+                  <input
+                    type="range"
+                    min="0.1"
+                    max="3"
+                    step="0.1"
+                    value={animationSpeed}
+                    onChange={(e) => setAnimationSpeed(parseFloat(e.target.value))}
+                    className="speed-slider"
+                  />
+                  <span className="speed-value">{animationSpeed}x</span>
+                </div>
+                <div className="speed-labels">
+                  <span>Slow</span>
+                  <span>Fast</span>
+                </div>
+              </div>
+            )}
+            <div className="modal-buttons">
+              <button 
+                className="modal-button cancel"
+                onClick={() => setShowCanvasCountModal(false)}
+              >
+                Cancel
+              </button>
+              <button 
+                className="modal-button confirm"
+                onClick={() => {
+                  setShowCanvasCountModal(false)
+                  navigate('/chaos', { state: { canvasCount, animationEnabled, animationSpeed } })
+                }}
+              >
+                Go to Chaos! 🎨
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

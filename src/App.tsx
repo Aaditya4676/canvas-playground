@@ -1,8 +1,10 @@
 import { useRef, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './App.css'
 
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const navigate = useNavigate()
   const [isDrawing, setIsDrawing] = useState(false)
   const [currentTool, setCurrentTool] = useState('pen')
   const [brushSize, setBrushSize] = useState(5)
@@ -200,6 +202,15 @@ function App() {
           <li>Click the shape buttons to add geometric shapes</li>
           <li>Experiment with different drawing techniques!</li>
         </ul>
+        
+        <div className="chaos-button-container">
+          <button 
+            className="chaos-button"
+            onClick={() => navigate('/chaos')}
+          >
+            Want some chaos?? 🎨✨
+          </button>
+        </div>
       </div>
     </div>
   )
